@@ -4,6 +4,27 @@ A Flask web application that fetches financial data from Yahoo Finance (via `yfi
 
 ---
 
+## 🎯 Thesis & Scope
+
+**This is a *relative* capital-efficiency screen — not an absolute valuation or DCF model.**
+
+The tool uses **Return on Retained Earnings (RORE)** and a **retained-earnings compounding model** to indicatively rank which stocks are *more or less overpriced than one another*, based on **how effectively a company reinvests its earnings**. It is designed to surface **capital-efficient compounders** before the broader market fully prices in their multi-year reinvestment payoff.
+
+### What it IS
+- A **relative ranking / screening tool** — the *ordering* of stocks is the signal, not the absolute "Overpriced %" number.
+- Focused on **profitable companies that reinvest earnings efficiently** (high, durable RORE).
+- A **disciplined, repeatable filter** applied consistently across a basket.
+
+### What it is NOT
+- ❌ **Not an absolute fair-value or DCF/Free-Cash-Flow model.** Systematic biases (e.g., the 3-year window) affect all stocks similarly, so the **relative comparison remains valid** even where the absolute figure should not be read literally.
+- ❌ **Not built for pure-growth / pre-profit companies.** Businesses with negative or minimal earnings fall outside this model's thesis by design — they carry a different risk profile that a retained-earnings model intentionally does not capture.
+- ❌ **Not financial advice** (see Disclaimer).
+
+### A note on the 3-year window
+The model was originally validated on a **5-year horizon**. The current **3-year window is a data constraint** (Yahoo Finance's free tier truncates annual statements to ~4–5 fiscal years = 3 full year-over-year intervals), **not a change in strategy**. Compounding is exponential, so a 3-year window structurally **compresses estimated value and pushes "Overpriced %" higher** across the board — treat the current output as an **early-stage momentum filter** of the same thesis. Colour thresholds in `COLOR_RULES` can be recalibrated to account for this compression.
+
+---
+
 ## ✨ Features
 
 - **Multi-stock comparison** — analyze up to 6 tickers side by side.
@@ -19,11 +40,12 @@ A Flask web application that fetches financial data from Yahoo Finance (via `yfi
 ## 🗂️ Project Structure
 
     Investing8.0-master/
-    ├── app.py                 # Main Flask application (routes + financial logic)
+    ├── App-v1.7.3.py          # Main Flask application (routes + financial logic)
     ├── templates/
     │   ├── index.html         # Input form (tickers + discount/inflation params)
     │   └── result2.html       # Color-coded results table
-    ├── requirements.txt       # Python dependencies
+    ├── old/                   # Previous versions / archived files
+    ├── LICENSE
     └── README.md
 
 ---
@@ -37,15 +59,11 @@ Install:
 
     pip install flask yfinance numpy-financial pandas
 
-Or:
-
-    pip install -r requirements.txt
-
 ---
 
 ## 🚀 Running the App
 
-    python app.py
+    python App-v1.7.3.py
 
 Then open **http://127.0.0.1:5000/** in your browser.
 
@@ -105,19 +123,19 @@ The intrinsic value estimate is retained-earnings based:
 4. **Estimated price** = total value ÷ shares.
 5. **Overpriced %** = `100 × (current_price / estimated_price − 1)` (clamped to `0` if below −100%).
 
-> **Limitation:** Companies with **negative or declining earnings** break the retained-earnings logic — the estimate becomes artificially low, inflating "Overpriced %". Treat such rows as **N/A / unreliable** rather than literal valuations.
+> **Limitation:** Companies with **negative or declining earnings** break the retained-earnings logic — the estimate becomes artificially low, inflating "Overpriced %". Treat such rows as **N/A / unreliable** rather than literal valuations. See **🎯 Thesis & Scope**.
 
 ---
 
 ## 🎨 Conditional Formatting
 
-Colors are computed **server-side** in `app.py`:
+Colors are computed **server-side** in `App-v1.7.3.py`:
 
 - Each column has a rule in `COLOR_RULES`: a **direction** (`higher`/`lower` is better) and **good/bad thresholds**.
 - Values are mapped to a `[0,1]` score, then interpolated across **red (0) → yellow (0.5) → green (1)**.
 - Columns not in `COLOR_RULES` (`Stock`, `Current price`, `Last year Price`) are **not colored**.
 
-To adjust sensitivity, edit the thresholds in the `COLOR_RULES` dictionary in `app.py`. The template (`result2.html`) renders each cell as `cell.value` with `background-color: cell.color`.
+To adjust sensitivity, edit the thresholds in the `COLOR_RULES` dictionary. The template (`result2.html`) renders each cell as `cell.value` with `background-color: cell.color`.
 
 ---
 
@@ -130,11 +148,11 @@ Yahoo Finance data is **inconsistent across tickers and over time**. Known issue
 3. **Fiscal-year misalignment** — companies with non-December fiscal year-ends (e.g., Jan 31) can shift which year a statement maps to.
 4. **`0.00` padding** — missing Net Income years are padded with `0.00`, which can zero out CAGR/growth if a padded year lands inside the 3-year window.
 
-> These affect **data accuracy**, not the app's functionality or formatting. Validate any individual figure against a primary source before making decisions.
+> See **🎯 Thesis & Scope** for how these data limits relate to the model's intended (relative, 3-year early-stage) use. Validate any individual figure against a primary source before making decisions.
 
 ---
 
-## 🧩 Key Functions (in `app.py`)
+## 🧩 Key Functions (in `App-v1.7.3.py`)
 
 | Function | Purpose |
 |---|---|
@@ -152,18 +170,25 @@ Yahoo Finance data is **inconsistent across tickers and over time**. Known issue
 
 ---
 
-## ⚖️ Disclaimer
-
-This tool is for **educational and informational purposes only**. It is **not financial advice**. Data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. The "Overpriced %" is a simplified model with known limitations. Always do your own research and consult a qualified financial professional before making investment decisions.
-
----
-
-## 🛠️ Possible Improvements
+## 🛠️ Possible Improvements / Roadmap
 
 - [ ] Fix `get_total_liabilities_history` so NVDA/GOOGL don't show false-green `0.00%`.
 - [ ] Color genuinely-missing cells **grey** instead of green.
+- [ ] Recalibrate `COLOR_RULES` thresholds for the 3-year compression (e.g., Overpriced %: green `< 40%`).
 - [ ] Remove `0.00` padding in Net Income; align windows to actual statement dates.
 - [ ] Use `Diluted Average Shares` for EPS precision.
-- [ ] Guard the valuation model against negative retained earnings (show "N/A").
+- [ ] Restore the validated **5-year horizon** via a free 5+ year source (e.g., **SEC EDGAR** / `edgartools` for US stocks), keeping `yfinance` for prices.
 - [ ] Re-enable the Google Charts dividend trendline.
 - [ ] Add caching to reduce repeated `yfinance` calls.
+
+---
+
+## ⚖️ Disclaimer
+
+This tool is for **educational and informational purposes only**. It is **not financial advice**. Data is sourced from Yahoo Finance via `yfinance` and may be delayed, incomplete, or inaccurate. The "Overpriced %" is a simplified **relative** model with known limitations (see **🎯 Thesis & Scope**). Always do your own research and consult a qualified financial professional before making investment decisions.
+
+---
+
+## 📄 License
+
+See the [LICENSE](LICENSE) file for details.
