@@ -48,6 +48,13 @@
                 font-weight: bold;
             }
         }
+        /* Legend styling */
+        .legend span {
+            padding: 2px 10px;
+            margin-right: 6px;
+            border: 1px solid #ccc;
+            display: inline-block;
+        }
     </style>
     <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
     <script type="text/javascript">
@@ -56,8 +63,7 @@
       // Set a callback to run when the Google Visualization API is loaded.
       google.charts.setOnLoadCallback(drawChart);
       // Callback that creates and populates a data table,
-      // instantiates the pie chart, passes in the data and
-      // draws it.
+      // instantiates the chart, passes in the data and draws it.
       function drawChart() {
         var data = google.visualization.arrayToDataTable(
           {{ graphdata|tojson }}
@@ -68,41 +74,25 @@
           legend: 'none',
           crosshair: { trigger: "both", orientation: "both" },
           trendlines: {
-            0: {
-              type: 'polynomial',
-              degree: 3,
-              visibleInLegend: true,
-            },
-            1: {
-              type: 'polynomial',
-              degree: 3,
-              visibleInLegend: true,
-            },
-            2: {
-              type: 'polynomial',
-              degree: 3,
-              visibleInLegend: true,
-            },
-            3: {
-              type: 'polynomial',
-              degree: 3,
-              visibleInLegend: true,
-            },
-            4: {
-              type: 'polynomial',
-              degree: 3,
-              visibleInLegend: true,
-            }
+            0: { type: 'polynomial', degree: 3, visibleInLegend: true },
+            1: { type: 'polynomial', degree: 3, visibleInLegend: true },
+            2: { type: 'polynomial', degree: 3, visibleInLegend: true },
+            3: { type: 'polynomial', degree: 3, visibleInLegend: true },
+            4: { type: 'polynomial', degree: 3, visibleInLegend: true }
           }
         };
 
-        var chart = new google.visualization.LineChart(document.getElementById('chart_div'));
-        chart.draw(data, options);
+        var chartDiv = document.getElementById('chart_div');
+        if (chartDiv) {
+          var chart = new google.visualization.LineChart(chartDiv);
+          chart.draw(data, options);
+        }
       }
     </script>
 </head>
 <body>
     <h1>Results</h1>
+
     <table>
         <thead>
             <tr>
@@ -115,18 +105,23 @@
             {% for row in rows %}
                 <tr>
                     {% for cell in row %}
-                        <td data-label="{{ columnNames[loop.index0] }}">
-                            {% if '\n' in cell|string %}
-                                {{ (cell|string).split('\n')[0] }}<br>{{ (cell|string).split('\n')[1] }}
-                            {% else %}
-                                {{ cell }}
-                            {% endif %}
+                        <td data-label="{{ columnNames[loop.index0] }}"
+                            {% if cell.color %}style="background-color: {{ cell.color }};"{% endif %}>
+                            {{ cell.value }}
                         </td>
                     {% endfor %}
                 </tr>
             {% endfor %}
         </tbody>
     </table>
+
+    <!-- Color legend -->
+    <p class="legend" style="margin-top:10px; font-size:0.9em;">
+        <span style="background:rgb(198,239,206);">Good</span>
+        <span style="background:rgb(255,235,156);">Neutral</span>
+        <span style="background:rgb(255,199,206);">Poor</span>
+    </p>
+
     <!--
     <div id="chart_div" style="width: 900px; height: 500px;"></div>
     -->
