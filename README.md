@@ -191,4 +191,7 @@ This tool is for **educational and informational purposes only**. It is **not fi
 
 ## 📄 License
 
-See the [LICENSE](LICENSE) file for details.
+This project is licensed under the **GNU General Public License v3.0**.
+See the [LICENSE](LICENSE) file for the full text.
+
+Copyright (C) 2026  Alex Cuciurean
